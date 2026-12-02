@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forca Jurídica — O Veredito</title>
+<style>
+  :root{
+    --wood:#2b1d14; --wood2:#3d2a1c; --paper:#f3e9d2; --ink:#2a2118;
+    --gold:#c9a24a; --red:#a83232; --green:#3f7d4e; --muted:#8d7a5e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--paper);
+    font-family: Georgia, "Times New Roman", serif;
+    background: radial-gradient(ellipse at top, #4a3321 0%, var(--wood) 60%, #1a110b 100%);
+    display:flex; justify-content:center; padding:20px 14px 40px;
+  }
+  main{width:100%; max-width:760px}
+  header{text-align:center; margin-bottom:14px}
+  h1{margin:0; font-size:clamp(26px,5vw,38px); letter-spacing:.04em; color:var(--gold); text-shadow:0 2px 0 #000a}
+  header p{margin:4px 0 0; color:#d8c9a6; font-style:italic}
+  .stats{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:12px 0}
+  .stat{background:#00000040; border:1px solid #c9a24a55; border-radius:10px; padding:6px 14px; font-size:14px}
+  .stat b{color:var(--gold); font-size:18px; margin-left:6px}
+  .court{
+    display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:stretch;
+  }
+  @media(max-width:620px){.court{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--wood2),#2a1c12); border:1px solid #c9a24a66; border-radius:14px; padding:12px; box-shadow:0 8px 24px #0008}
+  .card h2{margin:0 0 6px; font-size:13px; font-weight:normal; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  svg{width:100%; height:auto; display:block}
+  #beam{transform-origin:150px 62px; transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+  .gavel{transform-origin:236px 258px; transition:transform .35s}
+  .slam{animation:slam .5s ease-out}
+  @keyframes slam{0%{transform:rotate(-70deg)}40%{transform:rotate(18deg)}100%{transform:rotate(0)}}
+  .shake{animation:shake .45s}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .case{margin:16px 0 8px; text-align:center}
+  .chip{display:inline-block; background:var(--gold); color:#2a1c0c; padding:3px 12px; border-radius:99px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:bold}
+  #hint{min-height:24px; margin:8px 0 0; font-style:italic; color:#e8d9b3}
+  #word{display:flex; flex-wrap:wrap; justify-content:center; gap:6px 22px; margin:14px 0 6px}
+  .w{display:flex; gap:6px}
+  .slot{
+    width:clamp(26px,6.4vw,38px); height:clamp(36px,8vw,48px);
+    border-bottom:3px solid var(--gold); text-align:center;
+    font-size:clamp(22px,5.4vw,32px); line-height:clamp(36px,8vw,48px);
+    color:var(--paper); text-transform:uppercase;
+  }
+  .slot.sep{border-bottom:none; width:16px}
+  .slot.miss{color:#ff8d8d}
+  #msg{min-height:30px; text-align:center; font-size:18px; margin:6px 0}
+  #keys{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:10px 0}
+  .k{
+    width:clamp(32px,8.4vw,44px); height:clamp(38px,9vw,48px); font:inherit; font-size:18px;
+    background:var(--paper); color:var(--ink); border:none; border-radius:8px; cursor:pointer;
+    box-shadow:0 3px 0 #9d8c66; transition:transform .06s;
+  }
+  .k:active{transform:translateY(2px); box-shadow:0 1px 0 #9d8c66}
+  .k.ok{background:var(--green); color:#fff; box-shadow:0 3px 0 #214a2d}
+  .k.no{background:var(--red); color:#fff; box-shadow:0 3px 0 #5e1b1b}
+  .k:disabled{cursor:default; opacity:.85}
+  .row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px}
+  .btn{font:inherit; font-size:15px; padding:9px 18px; border-radius:10px; border:1px solid var(--gold); background:transparent; color:var(--gold); cursor:pointer}
+  .btn:hover{background:#c9a24a22}
+  .btn.primary{background:var(--gold); color:#2a1c0c; font-weight:bold}
+  .btn[disabled]{opacity:.4; cursor:default}
+  #verdict{
+    display:none; margin-top:14px; padding:16px; border-radius:12px; color:var(--ink);
+    background:var(--paper); border:3px double #6b4f2a;
+  }
+  #verdict h3{margin:0 0 6px; font-size:22px}
+  #verdict.win h3{color:var(--green)} #verdict.lose h3{color:var(--red)}
+  #verdict p{margin:4px 0}
+  footer{text-align:center; margin-top:22px; color:var(--muted); font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⚖ FORCA JURÍDICA</h1>
+    <p>A cada erro, a balança pende para a condenação. Adivinhe o termo antes do juiz perder a paciência.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat">Absolvições<b id="sWins">0</b></div>
+    <div class="stat">Sequência<b id="sStreak">0</b></div>
+    <div class="stat">Recorde<b id="sBest">0</b></div>
+    <div class="stat">Pontos<b id="sPts">0</b></div>
+  </div>
+
+  <div class="court">
+    <div class="card">
+      <h2>A Balança</h2>
+      <svg viewBox="0 0 300 200" aria-label="Balança da justiça">
+        <rect x="140" y="62" width="20" height="130" rx="4" fill="#6b4f2a"/>
+        <rect x="95" y="186" width="110" height="10" rx="4" fill="#4a351f"/>
+        <g id="beam">
+          <rect x="30" y="58" width="240" height="8" rx="4" fill="#c9a24a"/>
+          <circle cx="150" cy="62" r="9" fill="#e0bf6a"/>
+          <g id="panL">
+            <line x1="40" y1="62" x2="18" y2="125" stroke="#c9a24a" stroke-width="2"/>
+            <line x1="40" y1="62" x2="62" y2="125" stroke="#c9a24a" stroke-width="2"/>
+            <path d="M12 125 H68 Q40 150 12 125Z" fill="#e0bf6a"/>
+            <text x="40" y="118" text-anchor="middle" font-size="10" fill="#e8d9b3">INOCENTE</text>
+          </g>
+          <g id="panR">
+            <line x1="260" y1="62" x2="238" y2="125" stroke="#c9a24a" stroke-width="2"/>
+            <line x1="260" y1="62" x2="282" y2="125" stroke="#c9a24a" stroke-width="2"/>
+            <path d="M232 125 H288 Q260 150 232 125Z" fill="#e0bf6a"/>
+            <text x="260" y="118" text-anchor="middle" font-size="10" fill="#ff9d9d">CULPADA</text>
+          </g>
+        </g>
+      </svg>
+      <div style="text-align:center;color:#d8c9a6;font-size:14px">Paciência do juiz: <b id="lives" style="color:var(--gold)">6</b> / 6</div>
+    </div>
+
+    <div class="card" id="judgeCard">
+      <h2>O Excelentíssimo</h2>
+      <svg viewBox="0 0 300 320" aria-label="Juiz">
+        <rect x="0" y="262" width="300" height="58" fill="#4a351f"/>
+        <rect x="0" y="262" width="300" height="6" fill="#6b4f2a"/>
+        <path d="M60 262 Q60 190 110 178 H190 Q240 190 240 262Z" fill="#14100c"/>
+        <path d="M130 178 L150 215 L170 178Z" fill="#f3e9d2"/>
+        <circle cx="150" cy="120" r="56" fill="#e7c29a"/>
+        <path d="M94 112 Q92 62 150 60 Q208 62 206 112 Q196 84 150 82 Q104 84 94 112Z" fill="#d9d4cc"/>
+        <ellipse cx="96" cy="128" rx="14" ry="26" fill="#d9d4cc"/>
+        <ellipse cx="204" cy="128" rx="14" ry="26" fill="#d9d4cc"/>
+        <g fill="none" stroke="#2a2118" stroke-width="3.5" stroke-linecap="round">
+          <line id="bL" x1="116" y1="104" x2="140" y2="104"/>
+          <line id="bR" x1="160" y1="104" x2="184" y2="104"/>
+        </g>
+        <circle cx="128" cy="118" r="5" fill="#2a2118"/>
+        <circle cx="172" cy="118" r="5" fill="#2a2118"/>
+        <path d="M150 124 L144 144 H154" fill="none" stroke="#b98d63" stroke-width="3" stroke-linecap="round"/>
+        <path id="mouth" d="M130 158 Q150 160 170 158" fill="none" stroke="#7a2a2a" stroke-width="4" stroke-linecap="round"/>
+        <g class="gavel" id="gavel" style="transform:rotate(-8deg)">
+          <rect x="228" y="214" width="9" height="46" rx="3" fill="#8a5a2b"/>
+          <rect x="212" y="204" width="42" height="18" rx="4" fill="#6b4220"/>
+        </g>
+        <g id="bubble" style="display:none">
+          <rect x="196" y="20" width="96" height="34" rx="10" fill="#f3e9d2"/>
+          <path d="M214 54 L206 70 L228 54Z" fill="#f3e9d2"/>
+          <text x="244" y="43" text-anchor="middle" font-size="15" font-weight="bold" fill="#a83232">ORDEM!</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="case">
+    <span class="chip" id="cat">Categoria</span>
+    <div id="hint"></div>
+  </div>
+
+  <div id="word" aria-live="polite"></div>
+  <div id="msg"></div>
+  <div id="keys"></div>
+
+  <div class="row">
+    <button class="btn" id="hintBtn">💡 Pedir dica (custa 1 erro)</button>
+    <button class="btn primary" id="nextBtn" style="display:none">Próximo processo ▶</button>
+  </div>
+
+  <div id="verdict"></div>
+
+  <footer>Dica: dá para jogar também pelo teclado. Acentos e hífens são automáticos.</footer>
+</main>
+
+<script>
+const WORDS = [
+  ["Trabalhista","HORAS EXTRAS","Trabalho que passa da jornada contratada e dá direito a adicional."],
+  ["Trabalhista","AVISO PRÉVIO","Comunicação antecipada do fim do contrato de trabalho."],
+  ["Trabalhista","INSALUBRIDADE","Adicional pago a quem trabalha exposto a agentes nocivos à saúde."],
+  ["Trabalhista","EQUIPARAÇÃO SALARIAL","Pedido de quem faz o mesmo trabalho que o colega e ganha menos."],
+  ["Trabalhista","JUSTA CAUSA","Demissão por falta grave do empregado."],
+  ["Trabalhista","VÍNCULO EMPREGATÍCIO","Reconhecimento de que havia relação de emprego, com subordinação e habitualidade."],
+  ["Trabalhista","RESCISÃO","Fim do contrato de trabalho, com cálculo das verbas devidas."],
+  ["Penal","HABEAS CORPUS","Remédio constitucional que protege a liberdade de locomoção."],
+  ["Penal","LEGÍTIMA DEFESA","Excludente de ilicitude: repelir injusta agressão usando moderadamente os meios necessários."],
+  ["Penal","FLAGRANTE","Situação de quem é pego cometendo o crime ou logo após."],
+  ["Penal","ESTELIONATO","Obter vantagem ilícita enganando alguém com fraude."],
+  ["Penal","PRESUNÇÃO DE INOCÊNCIA","Princípio: ninguém é considerado culpado antes do trânsito em julgado."],
+  ["Penal","DOLO","Intenção de produzir o resultado criminoso."],
+  ["Civil","USUCAPIÃO","Forma de adquirir a propriedade pela posse prolongada."],
+  ["Civil","COMODATO","Empréstimo gratuito de coisa não consumível."],
+  ["Civil","DANO MORAL","Lesão à honra, imagem ou dignidade que gera dever de indenizar."],
+  ["Civil","ENRIQUECIMENTO SEM CAUSA","Ganho à custa de outro sem justificativa legal; obriga a restituir."],
+  ["Civil","BOA-FÉ","Padrão de lealdade esperado nos contratos e nas relações civis."],
+  ["Civil","FIANÇA","Garantia pessoal: alguém se obriga a pagar a dívida se o devedor não pagar."],
+  ["Constitucional","CLÁUSULA PÉTREA","Norma da Constituição que nem emenda pode abolir."],
+  ["Constitucional","CONTRADITÓRIO","Direito de ser ouvido e de reagir ao que a outra parte alega."],
+  ["Constitucional","AMPLA DEFESA","Garantia de usar todos os meios legais para se defender."],
+  ["Constitucional","MANDADO DE SEGURANÇA","Ação contra ato ilegal de autoridade que fere direito líquido e certo."],
+  ["Constitucional","DEVIDO PROCESSO LEGAL","Ninguém perde liberdade ou bens sem um processo justo."],
+  ["Processo","LITISPENDÊNCIA","Quando a mesma ação já está em andamento em outro processo."],
+  ["Processo","COISA JULGADA","Decisão da qual não cabe mais recurso."],
+  ["Processo","TUTELA DE URGÊNCIA","Decisão rápida para evitar dano antes do fim do processo."],
+  ["Processo","REVELIA","Efeito de o réu não apresentar contestação."],
+  ["Processo","IMPUGNAÇÃO","Resposta que contesta o que a outra parte apresentou."],
+  ["Dados e Startups","CONSENTIMENTO","Uma das bases legais da LGPD: autorização livre e informada do titular."],
+  ["Dados e Startups","ENCARREGADO","Pessoa que faz a ponte entre a empresa, os titulares e a ANPD."],
+  ["Dados e Startups","ANONIMIZAÇÃO","Técnica que impede identificar o titular do dado."],
+  ["Dados e Startups","VESTING","Aquisição gradual de participação societária pelos fundadores."],
+  ["Dados e Startups","DUE DILIGENCE","Auditoria feita antes de investir ou comprar uma empresa."],
+  ["Dados e Startups","CONTRATO SOCIAL","Documento que define as regras de uma sociedade limitada."]
+];
+const MAX = 6;
+const $ = id => document.getElementById(id);
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+
+let deck=[], cur=null, guessed=new Set(), errors=0, over=false, hintUsed=false;
+let st={wins:0,streak:0,best:0,pts:0};
+try{ const s=JSON.parse(localStorage.getItem("forcaJuridica")||"null"); if(s) st=Object.assign(st,s);}catch(e){}
+function save(){ try{localStorage.setItem("forcaJuridica",JSON.stringify(st));}catch(e){} }
+function paintStats(){ $("sWins").textContent=st.wins; $("sStreak").textContent=st.streak; $("sBest").textContent=st.best; $("sPts").textContent=st.pts; }
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// Juiz: sobrancelhas, boca e martelo por nível de erro
+const BROWS=[ [104,104,104,104],[106,102,106,102],[108,101,108,101],[112,100,112,100],[116,98,116,98],[118,96,118,96],[120,94,120,94] ];
+// formato: yEsqExt,yEsqInt... usamos (y interno e externo) por sobrancelha
+const MOUTHS=[
+  "M130 158 Q150 164 170 158",
+  "M130 159 Q150 160 170 159",
+  "M130 160 Q150 156 170 160",
+  "M130 162 Q150 154 170 162",
+  "M128 164 Q150 150 172 164",
+  "M126 166 Q150 148 174 166",
+  "M130 154 Q150 184 170 154Z"
+];
+function judge(n){
+  const b=BROWS[n];
+  // esquerda: de fora(116) para dentro(140); direita: dentro(160) para fora(184). Sobrancelhas "bravas" descem para dentro.
+  $("bL").setAttribute("y1", 104 - n*0);
+  const out=104-(n>0?0:0);
+  const inward = 104 + n*2.2;      // lado interno desce
+  const outward = 104 - n*1.4;     // lado externo sobe
+  $("bL").setAttribute("y1",outward); $("bL").setAttribute("y2",inward);
+  $("bR").setAttribute("y1",inward);  $("bR").setAttribute("y2",outward);
+  $("mouth").setAttribute("d",MOUTHS[n]);
+  $("mouth").setAttribute("fill", n===6 ? "#5a1414" : "none");
+  const g=$("gavel");
+  g.classList.remove("slam");
+  if(n>=4 && n<6) g.style.transform="rotate(-70deg)";
+  else if(n===6){ g.style.transform="rotate(0deg)"; void g.offsetWidth; g.classList.add("slam"); }
+  else g.style.transform="rotate(-8deg)";
+  $("bubble").style.display = n>=5 ? "block" : "none";
+  $("bubble").querySelector("text").textContent = n===6 ? "CULPADA!" : "ORDEM!";
+  // balança: pende para a direita (condenação)
+  $("beam").style.transform = "rotate("+(n*3.6)+"deg)";
+  $("panL").style.transform = "translateY(0)";
+  $("lives").textContent = MAX-n;
+}
+
+function render(){
+  const root=$("word"); root.innerHTML="";
+  const words=cur.word.split(" ");
+  words.forEach(w=>{
+    const wd=document.createElement("div"); wd.className="w";
+    [...w].forEach(ch=>{
+      const s=document.createElement("div"); s.className="slot";
+      if(ch==="-"){ s.textContent="-"; s.style.borderBottom="none"; }
+      else if(guessed.has(norm(ch))) s.textContent=ch;
+      else if(over){ s.textContent=ch; s.classList.add("miss"); }
+      wd.appendChild(s);
+    });
+    root.appendChild(wd);
+  });
+}
+function buildKeys(){
+  const k=$("keys"); k.innerHTML="";
+  for(const L of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
+    const b=document.createElement("button"); b.className="k"; b.textContent=L; b.id="k"+L;
+    b.onclick=()=>guess(L); k.appendChild(b);
+  }
+}
+function letters(){ return new Set([...norm(cur.word)].filter(c=>/[A-Z]/.test(c))); }
+
+function newRound(){
+  if(!deck.length) deck=shuffle(WORDS.slice());
+  const [cat,word,hint]=deck.pop();
+  cur={cat,word,hint}; guessed=new Set(); errors=0; over=false; hintUsed=false;
+  $("cat").textContent=cat; $("hint").textContent="";
+  $("msg").textContent="Processo aberto. Qual é o termo?";
+  $("verdict").style.display="none"; $("nextBtn").style.display="none";
+  $("hintBtn").disabled=false;
+  buildKeys(); judge(0); render();
+}
+
+function guess(L){
+  if(over||guessed.has(L)) return;
+  guessed.add(L);
+  const key=$("k"+L); key.disabled=true;
+  if(letters().has(L)){
+    key.classList.add("ok"); $("msg").textContent="Deferido!";
+  } else {
+    key.classList.add("no"); errors++;
+    $("msg").textContent=["","Indeferido.","O juiz franze a testa.","A paciência está acabando.","O juiz ergue o martelo.","Última chance, doutora!",""][errors]||"";
+    $("judgeCard").classList.remove("shake"); void $("judgeCard").offsetWidth; $("judgeCard").classList.add("shake");
+  }
+  judge(errors); render(); check();
+}
+function check(){
+  const won=[...letters()].every(c=>guessed.has(c));
+  if(won) return end(true);
+  if(errors>=MAX) return end(false);
+}
+function end(won){
+  over=true; render();
+  document.querySelectorAll(".k").forEach(b=>b.disabled=true);
+  $("hintBtn").disabled=true;
+  const v=$("verdict"); v.style.display="block"; v.className=won?"win":"lose";
+  if(won){
+    const gain=10+(MAX-errors)*5+(hintUsed?0:5);
+    st.wins++; st.streak++; st.pts+=gain; st.best=Math.max(st.best,st.streak);
+    v.innerHTML=`<h3>ABSOLVIDA! ⚖</h3><p>Habeas corpus concedido. Você acertou <b>${cur.word}</b>.</p><p><i>${cur.hint}</i></p><p>+${gain} pontos</p>`;
+    $("msg").textContent="Caso encerrado a seu favor.";
+  } else {
+    st.streak=0;
+    v.innerHTML=`<h3>CONDENADA! 🔨</h3><p>O termo era <b>${cur.word}</b>.</p><p><i>${cur.hint}</i></p><p>Recorra: o próximo processo já está na pauta.</p>`;
+    $("msg").textContent="Sentença proferida.";
+  }
+  save(); paintStats();
+  $("nextBtn").style.display="inline-block";
+}
+$("hintBtn").onclick=()=>{
+  if(over||hintUsed) return;
+  hintUsed=true; $("hint").textContent="Dica: "+cur.hint;
+  errors=Math.min(errors+1,MAX); judge(errors); $("hintBtn").disabled=true; check();
+};
+$("nextBtn").onclick=newRound;
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key==="Enter" && over){ newRound(); return; }
+  const L=norm(e.key);
+  if(L.length===1 && /[A-Z]/.test(L)) guess(L);
+});
+paintStats(); newRound();
+</script>
+</body>
+</html>
